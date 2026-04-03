@@ -1,0 +1,1788 @@
+<!-- ==========================================
+     TRANSLATE WIDGET - Dịch Ngôn Ngữ Popup
+     Thêm đoạn code này vào trước thẻ </body>
+     ========================================== -->
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  #tw-root * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* --- Floating Button --- */
+  #tw-fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 99999;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    box-shadow: 0 4px 20px rgba(26,115,232,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
+    outline: none;
+  }
+  #tw-fab:hover {
+    transform: scale(1.1) rotate(-5deg);
+    box-shadow: 0 6px 28px rgba(26,115,232,0.6);
+  }
+  #tw-fab svg { width: 26px; height: 26px; fill: #fff; transition: transform 0.3s; }
+  #tw-fab.active { background: linear-gradient(135deg, #0d47a1, #1a73e8); }
+  #tw-fab.active svg { transform: rotate(180deg); }
+
+  /* Pulse ring */
+  #tw-fab::after {
+    content: '';
+    position: absolute;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    border: 2px solid rgba(26,115,232,0.5);
+    animation: tw-pulse 2s ease-out infinite;
+  }
+  @keyframes tw-pulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+
+  /* --- Popup Panel --- */
+  #tw-panel {
+    position: fixed;
+    bottom: 96px;
+    right: 28px;
+    z-index: 99998;
+    width: 340px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18), 0 1.5px 6px rgba(0,0,0,0.08);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    overflow: hidden;
+    transform: scale(0.85) translateY(20px);
+    transform-origin: bottom right;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.25s ease;
+  }
+  #tw-panel.open {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Header */
+  #tw-header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    padding: 18px 20px 14px;
+    color: #fff;
+  }
+  #tw-header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  #tw-header-top svg { width: 22px; height: 22px; fill: rgba(255,255,255,0.9); flex-shrink: 0; }
+  #tw-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #fff;
+  }
+  #tw-subtitle {
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.72);
+    padding-left: 32px;
+    line-height: 1.4;
+  }
+
+  /* Body */
+  #tw-body { padding: 16px 18px 18px; }
+
+  /* Lang row */
+  .tw-lang-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tw-lang-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .tw-lang-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #9aa0a6;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .tw-lang-select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #202124;
+    background: #f8f9fa;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='%239aa0a6'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  .tw-lang-select:focus { border-color: #1a73e8; background: #fff; }
+
+  /* Swap button */
+  #tw-swap {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid #e0e0e0;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 18px;
+    transition: background 0.2s, border-color 0.2s, transform 0.3s;
+    outline: none;
+  }
+  #tw-swap:hover { background: #e8f0fe; border-color: #1a73e8; transform: rotate(180deg); }
+  #tw-swap svg { width: 16px; height: 16px; fill: #5f6368; }
+  #tw-swap:hover svg { fill: #1a73e8; }
+
+  /* Translate button */
+  #tw-translate-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #1a73e8, #1557b0);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s, transform 0.15s;
+    outline: none;
+    letter-spacing: -0.1px;
+  }
+  #tw-translate-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  #tw-translate-btn:active { transform: translateY(0); opacity: 1; }
+  #tw-translate-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  /* Status bar */
+  #tw-status {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  #tw-status.info { background: #e8f0fe; color: #1a73e8; display: flex; }
+  #tw-status.success { background: #e6f4ea; color: #137333; display: flex; }
+  #tw-status.error { background: #fce8e6; color: #c5221f; display: flex; }
+  #tw-status.loading { background: #f1f3f4; color: #5f6368; display: flex; }
+
+  /* Restore button */
+  #tw-restore-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    background: transparent;
+    color: #5f6368;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+    outline: none;
+  }
+  #tw-restore-btn:hover { background: #f1f3f4; border-color: #bdc1c6; color: #202124; }
+  #tw-restore-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+  /* Spinner */
+  .tw-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(26,115,232,0.3);
+    border-top-color: #1a73e8;
+    border-radius: 50%;
+    animation: tw-spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes tw-spin { to { transform: rotate(360deg); } }
+
+  /* Divider */
+  .tw-divider {
+    height: 1px;
+    background: #f1f3f4;
+    margin: 14px 0;
+  }
+
+  /* Footer */
+  #tw-footer {
+    padding: 0 18px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #9aa0a6;
+    font-size: 11px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  #tw-footer svg { width: 13px; height: 13px; fill: #9aa0a6; }
+
+  /* Dark overlay on mobile */
+  @media (max-width: 400px) {
+    #tw-panel { width: calc(100vw - 32px); right: 16px; bottom: 84px; }
+    #tw-fab { right: 16px; bottom: 16px; }
+  }
+</style>
+
+<div id="tw-root">
+  <!-- FAB Button -->
+  <button id="tw-fab" title="Dịch trang">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+    </svg>
+  </button>
+
+  <!-- Popup Panel -->
+  <div id="tw-panel">
+    <!-- Header -->
+    <div id="tw-header">
+      <div id="tw-header-top">
+        <svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+        <span id="tw-title">Dịch Trang</span>
+      </div>
+      <div id="tw-subtitle">Dịch nội dung trang sang ngôn ngữ khác</div>
+    </div>
+
+    <!-- Body -->
+    <div id="tw-body">
+      <div class="tw-lang-row">
+        <div class="tw-lang-box">
+          <span class="tw-lang-label">Ngôn ngữ gốc</span>
+          <select class="tw-lang-select" id="tw-src-lang">
+            <option value="auto">🌐 Tự động nhận diện</option>
+            <option value="vi" selected>🇻🇳 Tiếng Việt</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="zh-CN">🇨🇳 中文 (Giản thể)</option>
+            <option value="zh-TW">🇹🇼 中文 (Phồn thể)</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="th">🇹🇭 ภาษาไทย</option>
+            <option value="id">🇮🇩 Bahasa Indonesia</option>
+          </select>
+        </div>
+
+        <button id="tw-swap" title="Hoán đổi ngôn ngữ">
+          <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+        </button>
+
+        <div class="tw-lang-box">
+          <span class="tw-lang-label">Dịch sang</span>
+          <select class="tw-lang-select" id="tw-dest-lang">
+            <option value="en" selected>🇺🇸 English</option>
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="zh-CN">🇨🇳 中文 (Giản thể)</option>
+            <option value="zh-TW">🇹🇼 中文 (Phồn thể)</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="th">🇹🇭 ภาษาไทย</option>
+            <option value="id">🇮🇩 Bahasa Indonesia</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="tw-translate-btn">
+        <svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+        Dịch trang ngay
+      </button>
+
+      <div id="tw-status"></div>
+
+      <button id="tw-restore-btn">
+        <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7v4l5-5-5-5v4z"/></svg>
+        Khôi phục bản gốc
+      </button>
+    </div>
+
+    <div class="tw-divider"></div>
+
+    <div id="tw-footer">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+      Hỗ trợ bởi Google Translate
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const fab = document.getElementById('tw-fab');
+  const panel = document.getElementById('tw-panel');
+  const translateBtn = document.getElementById('tw-translate-btn');
+  const restoreBtn = document.getElementById('tw-restore-btn');
+  const statusEl = document.getElementById('tw-status');
+  const srcLang = document.getElementById('tw-src-lang');
+  const destLang = document.getElementById('tw-dest-lang');
+  const swapBtn = document.getElementById('tw-swap');
+
+  let isTranslated = false;
+  let originalTexts = []; // { node, original }
+  let isLoading = false;
+
+  // === Toggle panel ===
+  fab.addEventListener('click', () => {
+    const isOpen = panel.classList.contains('open');
+    panel.classList.toggle('open');
+    fab.classList.toggle('active');
+    if (!isOpen) setStatus('info', '🌐 Chọn ngôn ngữ và nhấn Dịch trang ngay');
+  });
+
+  // Close on outside click
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('tw-root').contains(e.target)) {
+      panel.classList.remove('open');
+      fab.classList.remove('active');
+    }
+  });
+
+  // === Swap languages ===
+  swapBtn.addEventListener('click', () => {
+    const s = srcLang.value === 'auto' ? destLang.value : srcLang.value;
+    const d = srcLang.value === 'auto' ? 'vi' : destLang.value;
+    // Only swap if src is not auto
+    if (srcLang.value !== 'auto') {
+      const tmp = srcLang.value;
+      srcLang.value = destLang.value;
+      destLang.value = tmp;
+    }
+  });
+
+  // === Status helper ===
+  function setStatus(type, msg, spinner = false) {
+    statusEl.className = 'tw-status ' + type;
+    statusEl.innerHTML = spinner
+      ? `<div class="tw-spinner"></div><span>${msg}</span>`
+      : `<span>${msg}</span>`;
+    statusEl.style.display = 'flex';
+  }
+  function hideStatus() { statusEl.style.display = 'none'; }
+
+  // === Get all visible text nodes ===
+  function getTextNodes(root) {
+    const walker = document.createTreeWalker(
+      root,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const tag = parent.tagName.toUpperCase();
+          // Skip script, style, noscript, tw-root
+          if (['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','INPUT'].includes(tag)) return NodeFilter.FILTER_REJECT;
+          if (parent.closest('#tw-root')) return NodeFilter.FILTER_REJECT;
+          if (node.textContent.trim().length < 2) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    return nodes;
+  }
+
+  // === Chunk array ===
+  function chunk(arr, size) {
+    const res = [];
+    for (let i = 0; i < arr.length; i += size) res.push(arr.slice(i, i + size));
+    return res;
+  }
+
+  // === Translate a batch of texts via Google Translate (no key needed) ===
+  async function translateTexts(texts, src, dest) {
+    const joined = texts.join('\n\n||||\n\n');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${src}&tl=${dest}&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Lỗi kết nối API dịch');
+    const data = await res.json();
+    // Parse result
+    const translated = data[0].map(item => item[0]).join('');
+    return translated.split('\n\n||||\n\n');
+  }
+
+  // === Main translate ===
+  translateBtn.addEventListener('click', async () => {
+    if (isLoading) return;
+
+    const dest = destLang.value;
+    const src = srcLang.value;
+
+    if (src !== 'auto' && src === dest) {
+      setStatus('error', '⚠️ Ngôn ngữ gốc và đích không được giống nhau!');
+      return;
+    }
+
+    // Restore if already translated
+    if (isTranslated) restoreOriginal();
+
+    isLoading = true;
+    translateBtn.disabled = true;
+    setStatus('loading', 'Đang thu thập nội dung...', true);
+
+    try {
+      const textNodes = getTextNodes(document.body);
+      if (textNodes.length === 0) throw new Error('Không tìm thấy nội dung để dịch');
+
+      originalTexts = textNodes.map(n => ({ node: n, original: n.textContent }));
+      const texts = originalTexts.map(t => t.original.trim());
+
+      setStatus('loading', `Đang dịch ${texts.length} đoạn văn...`, true);
+
+      // Batch: 40 texts per request
+      const batches = chunk(texts, 40);
+      const results = [];
+
+      for (let i = 0; i < batches.length; i++) {
+        setStatus('loading', `Dịch batch ${i+1}/${batches.length}...`, true);
+        const translated = await translateTexts(batches[i], src, dest);
+        results.push(...translated);
+        if (i < batches.length - 1) await new Promise(r => setTimeout(r, 300));
+      }
+
+      // Apply translations
+      originalTexts.forEach((item, idx) => {
+        if (results[idx] !== undefined) {
+          item.node.textContent = results[idx];
+        }
+      });
+
+      isTranslated = true;
+      const destName = destLang.options[destLang.selectedIndex].text.replace(/^[^\s]+\s/, '');
+      setStatus('success', `✅ Đã dịch sang ${destName} thành công!`);
+      restoreBtn.style.display = 'flex';
+
+    } catch (err) {
+      console.error('Translate error:', err);
+      setStatus('error', `❌ ${err.message || 'Lỗi không xác định. Vui lòng thử lại.'}`);
+      restoreOriginal();
+    } finally {
+      isLoading = false;
+      translateBtn.disabled = false;
+    }
+  });
+
+  // === Restore ===
+  function restoreOriginal() {
+    originalTexts.forEach(({ node, original }) => {
+      try { node.textContent = original; } catch(e) {}
+    });
+    originalTexts = [];
+    isTranslated = false;
+    restoreBtn.style.display = 'none';
+  }
+
+  restoreBtn.addEventListener('click', () => {
+    restoreOriginal();
+    setStatus('info', '🔄 Đã khôi phục nội dung gốc');
+  });
+
+})();
+</script>
+<!-- ========================================== -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ Thống Dòng Họ Tại Việt Nam</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&family=Lora:ital,wght@0,400;0,500;1,400&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --parchment: #f5edd6;
+    --amber: #c8872a;
+    --rust: #8b3a1e;
+    --gold: #d4a843;
+    --cream: #fdf6e3;
+    --shadow: #2c1a08;
+    --muted: #7a6548;
+    --accent: #a0522d;
+    --green-old: #3d5a3e;
+    --line: rgba(200,135,42,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--cream);
+    color: var(--ink);
+    font-family: 'Be Vietnam Pro', sans-serif;
+    font-weight: 400;
+    line-height: 1.8;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(200,135,42,0.06) 31px, rgba(200,135,42,0.06) 32px);
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--rust), var(--gold));
+    width: 0%; z-index: 9999;
+    transition: width 0.1s linear;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: rgba(253,246,227,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    z-index: 100;
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; color: var(--rust);
+    font-weight: 800; letter-spacing: 0.04em;
+  }
+  .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+  .nav-links a {
+    font-size: 0.78rem; color: var(--muted); text-decoration: none;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--rust); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 120px 2rem 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-ornament {
+    font-size: 5rem; opacity: 0.08;
+    position: absolute; top: 80px; left: 50%;
+    transform: translateX(-50%);
+    line-height: 1;
+    animation: floatOrn 6s ease-in-out infinite;
+  }
+  @keyframes floatOrn {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-12px); }
+  }
+  .hero-tag {
+    display: inline-block;
+    font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid var(--amber);
+    padding: 5px 16px; border-radius: 2px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.8s 0.2s both;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800; line-height: 1.1;
+    color: var(--ink);
+    animation: fadeUp 0.8s 0.4s both;
+    max-width: 820px;
+  }
+  .hero h1 em {
+    font-style: italic; color: var(--rust);
+  }
+  .hero-sub {
+    margin-top: 1.5rem;
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 1.1rem; color: var(--muted);
+    max-width: 560px;
+    animation: fadeUp 0.8s 0.6s both;
+  }
+  .hero-divider {
+    margin: 3rem auto;
+    display: flex; align-items: center; gap: 1rem;
+    animation: fadeUp 0.8s 0.8s both;
+  }
+  .hero-divider span { width: 60px; height: 1px; background: var(--gold); }
+  .hero-divider i { color: var(--gold); font-size: 1.2rem; }
+  .hero-meta {
+    display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center;
+    font-size: 0.8rem; color: var(--muted); letter-spacing: 0.05em;
+    animation: fadeUp 0.8s 1s both;
+  }
+  .hero-meta strong { display: block; color: var(--ink); font-weight: 600; font-size: 0.85rem; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── CONTAINER ── */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* ── SECTION ── */
+  section {
+    padding: 80px 0;
+    border-top: 1px solid var(--line);
+  }
+  .section-label {
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--amber); font-weight: 600; margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800; line-height: 1.2;
+    color: var(--ink); margin-bottom: 1.5rem;
+  }
+  h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem; font-weight: 600;
+    color: var(--rust); margin: 2rem 0 0.8rem;
+  }
+  p { margin-bottom: 1.2rem; color: #3d2f1a; font-size: 0.97rem; }
+
+  /* ── DROPCAP ── */
+  .dropcap::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 4.2rem; font-weight: 800;
+    float: left; line-height: 0.8;
+    margin: 0.1em 0.12em 0 0;
+    color: var(--rust);
+  }
+
+  /* ── PULL QUOTE ── */
+  blockquote {
+    border-left: 3px solid var(--gold);
+    padding: 1rem 2rem;
+    margin: 2.5rem 0;
+    background: rgba(200,135,42,0.05);
+    border-radius: 0 4px 4px 0;
+  }
+  blockquote p {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 1.15rem; color: var(--shadow);
+    margin: 0;
+  }
+  blockquote cite {
+    display: block; margin-top: 0.6rem;
+    font-size: 0.8rem; color: var(--muted);
+    font-style: normal; letter-spacing: 0.05em;
+  }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: linear-gradient(135deg, rgba(139,58,30,0.06), rgba(200,135,42,0.08));
+    border: 1px solid rgba(200,135,42,0.3);
+    border-radius: 8px;
+    padding: 1.5rem 2rem;
+    margin: 2rem 0;
+  }
+  .info-box h4 {
+    font-family: 'Playfair Display', serif;
+    color: var(--rust); font-size: 1rem;
+    margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  /* ── FAMILY TREE ── */
+  #tree-section { padding: 80px 0; }
+  .tree-wrapper {
+    overflow-x: auto;
+    padding: 2rem 0;
+  }
+  .tree-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-width: 700px;
+    position: relative;
+  }
+
+  .tree-level {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    position: relative;
+    width: 100%;
+  }
+
+  .tree-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    opacity: 0;
+    transform: translateY(15px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .tree-node.visible { opacity: 1; transform: translateY(0); }
+
+  .node-card {
+    background: white;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 110px;
+    max-width: 130px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    box-shadow: 0 2px 12px rgba(139,58,30,0.08);
+  }
+  .node-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(139,58,30,0.18);
+    border-color: var(--rust);
+  }
+  .node-card.highlight { border-color: var(--rust); background: rgba(139,58,30,0.05); }
+  .node-card.root { border-color: var(--rust); border-width: 3px; background: rgba(139,58,30,0.06); }
+
+  .node-gen {
+    font-size: 0.6rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--amber);
+    font-weight: 600; margin-bottom: 2px;
+  }
+  .node-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.92rem; font-weight: 700;
+    color: var(--ink); line-height: 1.2;
+  }
+  .node-call {
+    font-size: 0.72rem; color: var(--rust);
+    font-weight: 500; margin-top: 3px;
+    font-style: italic;
+  }
+  .node-badge {
+    position: absolute; top: -8px; right: -8px;
+    background: var(--rust); color: white;
+    font-size: 0.55rem; padding: 2px 6px;
+    border-radius: 10px; font-weight: 600;
+    letter-spacing: 0.05em; white-space: nowrap;
+  }
+
+  /* SVG connector lines */
+  .tree-svg {
+    width: 100%; height: 50px;
+    overflow: visible;
+  }
+
+  /* ── CÁCH GỌI TABLE ── */
+  .call-table-wrap {
+    overflow-x: auto; margin: 2rem 0;
+  }
+  .call-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .call-table th {
+    background: var(--rust);
+    color: white;
+    font-family: 'Playfair Display', serif;
+    font-weight: 600;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+  .call-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: top;
+  }
+  .call-table tr:nth-child(even) td { background: rgba(200,135,42,0.04); }
+  .call-table tr:hover td { background: rgba(200,135,42,0.09); }
+  .call-table .relation { font-weight: 600; color: var(--rust); font-family: 'Playfair Display', serif; }
+  .call-table .from { color: var(--muted); font-size: 0.8rem; }
+
+  /* ── GENERATION CARDS ── */
+  .gen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.2rem; margin: 2rem 0;
+  }
+  .gen-card {
+    background: white;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    transition: box-shadow 0.25s, transform 0.25s;
+  }
+  .gen-card:hover {
+    box-shadow: 0 8px 30px rgba(139,58,30,0.12);
+    transform: translateY(-2px);
+  }
+  .gen-card-header {
+    background: linear-gradient(135deg, var(--rust), var(--amber));
+    padding: 14px 18px;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .gen-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 800;
+    color: rgba(255,255,255,0.3); line-height: 1;
+  }
+  .gen-name {
+    color: white;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700;
+  }
+  .gen-name span { display: block; font-size: 0.72rem; font-family: 'Be Vietnam Pro', sans-serif; opacity: 0.85; font-weight: 400; }
+  .gen-card-body { padding: 14px 18px; font-size: 0.85rem; color: #4a3520; line-height: 1.7; }
+  .gen-card-body strong { color: var(--rust); }
+
+  /* ── TOOLTIP ── */
+  #tooltip {
+    position: fixed;
+    background: var(--shadow);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    max-width: 240px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 9999;
+    line-height: 1.5;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  #tooltip.show { opacity: 1; }
+  #tooltip strong { color: var(--gold); display: block; margin-bottom: 3px; }
+
+  /* ── CUSTOM TERM TABLE ── */
+  .term-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .term-item {
+    padding: 1rem 1.2rem;
+    background: white;
+    border-radius: 8px;
+    border-left: 3px solid var(--gold);
+    transition: border-color 0.2s;
+  }
+  .term-item:hover { border-left-color: var(--rust); }
+  .term-name {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; color: var(--rust);
+    font-size: 0.95rem;
+  }
+  .term-def { font-size: 0.82rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 0; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    font-size: 0.82rem; font-weight: 500;
+    color: var(--muted);
+    transition: all 0.2s;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    border-bottom: none;
+  }
+  .tab-btn.active {
+    background: var(--rust); color: white;
+    border-color: var(--rust);
+  }
+  .tab-panel {
+    display: none;
+    border: 1px solid var(--line);
+    border-radius: 0 8px 8px 8px;
+    padding: 1.5rem;
+    background: white;
+  }
+  .tab-panel.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--shadow);
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    padding: 3rem 2rem;
+    font-size: 0.8rem;
+    margin-top: 4rem;
+  }
+  footer .footer-title {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold); font-size: 1.4rem;
+    margin-bottom: 0.5rem; font-weight: 800;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0; transform: translateY(28px);
+    transition: opacity 0.7s, transform 0.7s;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── STICKY TOC ── */
+  .toc {
+    position: sticky; top: 72px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.2rem;
+    font-size: 0.8rem;
+    margin-bottom: 2rem;
+  }
+  .toc-title {
+    font-weight: 700; color: var(--rust);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    font-size: 0.72rem; margin-bottom: 0.8rem;
+  }
+  .toc a {
+    display: block; color: var(--muted);
+    text-decoration: none; padding: 4px 0;
+    border-bottom: 1px solid rgba(200,135,42,0.1);
+    transition: color 0.2s, padding-left 0.2s;
+  }
+  .toc a:hover, .toc a.active { color: var(--rust); padding-left: 6px; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .term-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .hero h1 { font-size: 2.2rem; }
+  }
+
+  .page-layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .page-layout { grid-template-columns: 1fr; }
+    .toc { display: none; }
+  }
+
+  /* Highlight chip */
+  .chip {
+    display: inline-block;
+    background: rgba(139,58,30,0.1);
+    color: var(--rust);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* ── ANCESTOR CHAIN ── */
+  .ancestor-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
+    margin: 1.5rem 0;
+    padding: 1.2rem;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .ancestor-node {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 90px; text-align: center; padding: 6px;
+  }
+  .ancestor-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--rust), var(--amber));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; color: white; margin-bottom: 4px;
+  }
+  .ancestor-label { font-size: 0.72rem; font-weight: 600; color: var(--ink); }
+  .ancestor-sub { font-size: 0.62rem; color: var(--muted); }
+  .ancestor-arrow {
+    font-size: 1.2rem; color: var(--gold); padding: 0 4px;
+    align-self: center; flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="tooltip"></div>
+
+<nav>
+  <div class="nav-brand">Dòng Họ Việt Nam</div>
+  <ul class="nav-links">
+    <li><a href="#khai-niem">Khái niệm</a></li>
+    <li><a href="#so-do-cay">Sơ đồ cây</a></li>
+    <li><a href="#cach-goi">Cách gọi</a></li>
+    <li><a href="#5-doi">5 Đời</a></li>
+    <li><a href="#phong-tuc">Phong tục</a></li>
+    <li><a href="#ho-lon">Họ lớn</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-ornament">祖</div>
+  <div class="hero-tag">Văn hoá — Gia đình — Truyền thống</div>
+  <h1>Hệ Thống <em>Dòng Họ</em><br>Tại Việt Nam</h1>
+  <p class="hero-sub">Từ gốc rễ tổ tiên đến nhánh cành con cháu — khám phá cấu trúc gia tộc ngàn đời của người Việt</p>
+  <div class="hero-divider">
+    <span></span><i>✦</i><span></span>
+  </div>
+  <div class="hero-meta">
+    <div><strong>Nội dung</strong>Khái niệm · Sơ đồ · Cách gọi · 5 Đời</div>
+    <div><strong>Chủ đề</strong>Văn hoá dân gian Việt Nam</div>
+    <div><strong>Thể loại</strong>Bài báo chuyên sâu</div>
+  </div>
+</header>
+
+<div class="page-layout">
+  <!-- TOC -->
+  <aside>
+    <div class="toc">
+      <div class="toc-title">📜 Mục lục</div>
+      <a href="#khai-niem">1. Khái niệm dòng họ</a>
+      <a href="#cau-truc">2. Cấu trúc gia tộc</a>
+      <a href="#so-do-cay">3. Sơ đồ cây 5 đời</a>
+      <a href="#cach-goi">4. Cách gọi & xưng hô</a>
+      <a href="#5-doi">5. Chi tiết 5 đời</a>
+      <a href="#noi-ngoai">6. Nội – Ngoại</a>
+      <a href="#phong-tuc">7. Phong tục gia tộc</a>
+      <a href="#ho-lon">8. Họ lớn Việt Nam</a>
+      <a href="#gia-pha">9. Gia phả</a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- KHÁI NIỆM -->
+    <section id="khai-niem">
+      <div class="section-label">01 — Khái niệm cơ bản</div>
+      <h2>Dòng Họ Là Gì?</h2>
+      <p class="dropcap">Dòng họ (hay dòng tộc, gia tộc) là một cộng đồng người có chung huyết thống, cùng bắt nguồn từ một tổ tiên chung. Đây là một trong những nền tảng quan trọng nhất của xã hội truyền thống Việt Nam, tồn tại hàng nghìn năm và vẫn được duy trì mạnh mẽ đến ngày nay.</p>
+
+      <blockquote>
+        <p>"Chim có tổ, người có tông" — câu tục ngữ này phản ánh sâu sắc quan niệm của người Việt về tầm quan trọng của dòng họ và nguồn gốc tổ tiên.</p>
+        <cite>— Tục ngữ Việt Nam</cite>
+      </blockquote>
+
+      <p>Mỗi dòng họ thường mang một họ chung (như Nguyễn, Trần, Lê...) và có <strong>từ đường</strong> — nơi thờ phụng tổ tiên. Các thành viên trong dòng họ gắn kết với nhau qua <strong>gia phả</strong> (sách ghi chép thế hệ), các nghi lễ giỗ tổ, và truyền thống chia sẻ nguồn cội chung.</p>
+
+      <div class="term-grid">
+        <div class="term-item">
+          <div class="term-name">🏛️ Từ đường / Nhà thờ họ</div>
+          <div class="term-def">Nơi thờ phụng tổ tiên của cả dòng họ, trung tâm tâm linh và văn hoá của gia tộc.</div>
+        </div>
+        <div class="term-item">
+          <div class="term-name">📖 Gia phả</div>
+          <div class="term-def">Sách ghi chép các thế hệ trong dòng họ, lưu giữ tên tuổi, hôn nhân, con cháu theo thứ tự thế hệ.</div>
+        </div>
+        <div class="term-item">
+          <div class="term-name">👑 Trưởng tộc / Tộc trưởng</div>
+          <div class="term-def">Người đứng đầu dòng họ, thường là con trai trưởng của dòng trưởng, có vai trò quản lý và đại diện họ.</div>
+        </div>
+        <div class="term-item">
+          <div class="term-name">🎎 Giỗ tổ</div>
+          <div class="term-def">Lễ cúng giỗ tổ tiên, ngày tụ họp quan trọng nhất của dòng họ, thường tổ chức hàng năm.</div>
+        </div>
+        <div class="term-item">
+          <div class="term-name">🌿 Chi / Nhánh họ</div>
+          <div class="term-def">Các nhánh phân chia trong dòng họ lớn, mỗi chi có thể có từ đường riêng và tổ trưởng chi.</div>
+        </div>
+        <div class="term-item">
+          <div class="term-name">⚖️ Hương ước họ tộc</div>
+          <div class="term-def">Quy ước, nội quy của dòng họ về các vấn đề như cưới hỏi, tang ma, phân chia đất đai tổ tiên.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CẤU TRÚC -->
+    <section id="cau-truc">
+      <div class="section-label">02 — Cấu trúc</div>
+      <h2>Cấu Trúc Gia Tộc</h2>
+
+      <p>Theo truyền thống Việt Nam, dòng họ được tổ chức theo hệ thống <strong>phụ hệ</strong> (tính theo bên cha). Con cái mang họ cha, và quan hệ huyết thống được tính theo dòng nam. Tuy nhiên, quan hệ với bên ngoại (bên mẹ) cũng được coi trọng trong văn hoá giao tiếp hàng ngày.</p>
+
+      <div class="info-box reveal">
+        <h4>🔑 Nguyên tắc cơ bản của hệ thống dòng họ Việt Nam</h4>
+        <ul style="padding-left:1.2rem; font-size:0.88rem; color:#4a3520; line-height:2">
+          <li><strong>Phụ hệ:</strong> Con cái theo họ cha, quan hệ huyết thống tính theo dòng cha (gọi là <span class="chip">họ nội</span>)</li>
+          <li><strong>Họ ngoại:</strong> Quan hệ với dòng mẹ vẫn được thừa nhận và coi trọng trong xưng hô hàng ngày</li>
+          <li><strong>Thứ bậc trưởng-thứ:</strong> Con trưởng có trách nhiệm lớn hơn trong việc thờ cúng tổ tiên</li>
+          <li><strong>Kiêng kết hôn:</strong> Người cùng họ nội đến 5 đời không được kết hôn (theo luật cũ và tục lệ)</li>
+          <li><strong>Hệ thống xưng hô:</strong> Mỗi mối quan hệ có cách gọi và cách xưng hô riêng biệt, rất chi tiết</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SƠ ĐỒ CÂY -->
+    <section id="so-do-cay">
+      <div class="section-label">03 — Trực quan hoá</div>
+      <h2>Sơ Đồ Cây Gia Phả 5 Đời</h2>
+      <p>Sơ đồ dưới đây minh hoạ cấu trúc 5 đời trong một dòng họ điển hình tại Việt Nam. <strong>Nhấp vào từng ô</strong> để xem thông tin chi tiết về cách gọi.</p>
+
+      <div class="tree-wrapper" id="tree-section">
+        <div class="tree-container" id="treeContainer">
+
+          <!-- Đời 1: CỤ (Kỵ) -->
+          <div class="tree-level" id="lvl1">
+            <div class="tree-node">
+              <div class="node-card root" data-tip="<strong>Cụ / Kỵ (Đời 1)</strong><br>Tổ tiên 4 đời trước. Cháu đời thứ 5 gọi là Kỵ tổ. Đây là đời cao nhất trong thờ cúng 5 đời thường thấy.">
+                <div class="node-badge">Đời 1</div>
+                <div class="node-gen">Tổ tiên</div>
+                <div class="node-title">Kỵ / Cụ Tổ</div>
+                <div class="node-call">Chắt gọi: Cụ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG connector 1→2 -->
+          <svg class="tree-svg" viewBox="0 0 800 50" preserveAspectRatio="none" style="height:40px;">
+            <line x1="400" y1="0" x2="400" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="250" y1="25" x2="550" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="250" y1="25" x2="250" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="400" y1="25" x2="400" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="550" y1="25" x2="550" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+          </svg>
+
+          <!-- Đời 2: ÔNG BÀ NỘI -->
+          <div class="tree-level" id="lvl2">
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Ông/Bà Cố — Chi Trưởng</strong><br>Con trưởng của Cụ Tổ. Cháu đời 4 gọi là Cụ (hay Ông Cố, Bà Cố). Trong một số vùng còn gọi là 'Cố nội'.">
+                <div class="node-gen">Chi trưởng</div>
+                <div class="node-title">Ông/Bà Cố</div>
+                <div class="node-call">Chắt gọi: Cụ Cố</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Ông/Bà Cố — Chi Thứ 2</strong><br>Con thứ của Cụ Tổ. Cùng đời với Ông Cố trưởng. Quan hệ bác-chú được tính từ đời này.">
+                <div class="node-gen">Chi thứ</div>
+                <div class="node-title">Ông/Bà Cố</div>
+                <div class="node-call">Chắt gọi: Cụ Cố</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Ông/Bà Cố — Chi Thứ 3</strong><br>Con thứ ba của Cụ Tổ.">
+                <div class="node-gen">Chi thứ</div>
+                <div class="node-title">Ông/Bà Cố</div>
+                <div class="node-call">Chắt gọi: Cụ Cố</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG connector 2→3 -->
+          <svg class="tree-svg" viewBox="0 0 800 50" preserveAspectRatio="none" style="height:40px;">
+            <line x1="250" y1="0" x2="250" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="130" y1="25" x2="375" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="130" y1="25" x2="130" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="250" y1="25" x2="250" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="375" y1="25" x2="375" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="550" y1="0" x2="550" y2="50" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+          </svg>
+
+          <!-- Đời 3: ÔNG BÀ (Ông Nội, Ông Bác, Chú Ông) -->
+          <div class="tree-level" id="lvl3">
+            <div class="tree-node">
+              <div class="node-card highlight" data-tip="<strong>Ông Nội / Bà Nội (Đời 3)</strong><br>Con trưởng của Ông Cố trưởng. Cháu đời 3 gọi là Ông Nội, Bà Nội. Đây là người bố đẻ ra bố của bạn.">
+                <div class="node-gen">Dòng chính</div>
+                <div class="node-title">Ông/Bà Nội</div>
+                <div class="node-call">Cháu gọi: Ông/Bà</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Ông Bác / Ông Chú (Đời 3)</strong><br>Anh/em trai của Ông Nội. Cháu gọi là 'Ông Bác' (nếu lớn hơn Ông Nội) hoặc 'Ông Chú' (nếu nhỏ hơn). Con của họ và bố bạn là anh em họ hàng.">
+                <div class="node-gen">Dòng phụ</div>
+                <div class="node-title">Ông Bác/<br>Ông Chú</div>
+                <div class="node-call">Cháu gọi: Ông Bác</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Ông Bác/Chú thứ (Đời 3)</strong><br>Thêm một người anh/em trai khác của Ông Nội. Cháu đời 5 sẽ gọi là Ông Bác hay Ông Chú.">
+                <div class="node-gen">Dòng phụ</div>
+                <div class="node-title">Ông Bác/<br>Ông Chú</div>
+                <div class="node-call">Cháu gọi: Ông Bác</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG connector 3→4 -->
+          <svg class="tree-svg" viewBox="0 0 800 50" preserveAspectRatio="none" style="height:40px;">
+            <line x1="130" y1="0" x2="130" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="60" y1="25" x2="200" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="60" y1="25" x2="60" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="130" y1="25" x2="130" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="200" y1="25" x2="200" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <!-- dòng phụ -->
+            <line x1="250" y1="0" x2="250" y2="25" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+            <line x1="250" y1="25" x2="310" y2="25" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+            <line x1="310" y1="25" x2="310" y2="50" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+            <line x1="375" y1="0" x2="375" y2="50" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+          </svg>
+
+          <!-- Đời 4: BỐ, BÁC, CHÚ, CÔ -->
+          <div class="tree-level" id="lvl4">
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Bác (Đời 4)</strong><br>Anh trai của bố (con trưởng Ông Nội). Con bạn gọi bác là 'Ông Bác', con của bác và con bạn là anh em họ.">
+                <div class="node-gen">Con Ông Nội</div>
+                <div class="node-title">Bác trai</div>
+                <div class="node-call">Bạn gọi: Bác</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card highlight" data-tip="<strong>BỐ — Trung tâm sơ đồ (Đời 4)</strong><br>Đây là người bạn xuất phát từ đó. Con của Ông Nội, Bà Nội. Em/anh của Bác và Chú.">
+                <div class="node-badge">BẠN</div>
+                <div class="node-gen">Con Ông Nội</div>
+                <div class="node-title">BỐ<br>(Trung tâm)</div>
+                <div class="node-call">Bạn là: Con/Cháu</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Chú (Đời 4)</strong><br>Em trai của bố (con thứ của Ông Nội). Con bạn gọi chú là 'Chú' hoặc 'Ông Chú'. Con của chú và bạn là anh em họ con chú bác.">
+                <div class="node-gen">Con Ông Nội</div>
+                <div class="node-title">Chú / Cô</div>
+                <div class="node-call">Bạn gọi: Chú/Cô</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG connector 4→5 -->
+          <svg class="tree-svg" viewBox="0 0 800 50" preserveAspectRatio="none" style="height:40px;">
+            <line x1="130" y1="0" x2="130" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="200" y1="0" x2="200" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="175" y1="25" x2="230" y2="25" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="175" y1="25" x2="175" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="205" y1="25" x2="205" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="230" y1="25" x2="230" y2="50" stroke="#d4a843" stroke-width="1.5"/>
+            <line x1="250" y1="0" x2="250" y2="50" stroke="#c8872a" stroke-width="1" stroke-dasharray="4,3"/>
+          </svg>
+
+          <!-- Đời 5: CON CÁI (BẠN) -->
+          <div class="tree-level" id="lvl5">
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Con Bác (Đời 5)</strong><br>Là anh em họ của bạn. Bạn gọi họ là 'anh/chị/em họ'. Họ gọi bố bạn là 'Chú', gọi mẹ bạn là 'Thím'.">
+                <div class="node-gen">Con Bác</div>
+                <div class="node-title">Anh/Chị/Em<br>Họ (Bác)</div>
+                <div class="node-call">Bạn gọi: Anh/Chị họ</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card root" data-tip="<strong>BẠN — Đời thứ 5 (tính từ Cụ)</strong><br>Đây là VỊ TRÍ CỦA BẠN trong sơ đồ! Bạn là đời thứ 5 tính từ Cụ Tổ (đời 1). Ông/bà nội là đời thứ 3.">
+                <div class="node-badge">BẠN</div>
+                <div class="node-gen">Đời 5</div>
+                <div class="node-title">✨ BẠN ✨</div>
+                <div class="node-call">Cháu / Con</div>
+              </div>
+            </div>
+            <div class="tree-node">
+              <div class="node-card" data-tip="<strong>Con Chú (Đời 5)</strong><br>Là anh em họ của bạn (họ con chú bác). Bạn gọi là 'anh/chị/em họ'. Họ gọi bố bạn là 'Bác', gọi mẹ bạn là 'Bác gái'.">
+                <div class="node-gen">Con Chú</div>
+                <div class="node-title">Anh/Chị/Em<br>Họ (Chú)</div>
+                <div class="node-call">Bạn gọi: Em/Anh họ</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <p style="font-size:0.8rem;color:var(--muted);text-align:center;margin-top:1rem;">💡 Đường nét liền = quan hệ trực tiếp · Đường đứt = quan hệ ngang hàng · Nhấp vào ô để xem chi tiết</p>
+    </section>
+
+    <!-- CÁCH GỌI -->
+    <section id="cach-goi">
+      <div class="section-label">04 — Xưng hô</div>
+      <h2>Cách Gọi & Xưng Hô Trong Dòng Họ</h2>
+
+      <p>Tiếng Việt có hệ thống xưng hô gia đình vô cùng phong phú và phức tạp. Không chỉ đơn giản như "uncle/aunt" trong tiếng Anh, mỗi mối quan hệ đều có từ riêng biệt phụ thuộc vào tuổi tác, thứ bậc và phía nội-ngoại.</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-ben-noi')">Bên Nội (Họ Cha)</button>
+        <button class="tab-btn" onclick="switchTab('tab-ben-ngoai')">Bên Ngoại (Họ Mẹ)</button>
+        <button class="tab-btn" onclick="switchTab('tab-ngang-hang')">Cùng Thế Hệ</button>
+        <button class="tab-btn" onclick="switchTab('tab-vo-chong')">Vợ / Chồng Của</button>
+      </div>
+
+      <div id="tab-ben-noi" class="tab-panel active">
+        <div class="call-table-wrap">
+          <table class="call-table">
+            <thead><tr><th>Người đó là</th><th>Bạn gọi họ</th><th>Họ gọi bạn</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              <tr><td class="relation">Bố (cha)</td><td>Bố / Ba / Cha / Thầy</td><td>Con</td><td>Tuỳ vùng miền</td></tr>
+              <tr><td class="relation">Ông nội</td><td>Ông (Ông nội)</td><td>Cháu</td><td>Bố của bố</td></tr>
+              <tr><td class="relation">Bà nội</td><td>Bà (Bà nội)</td><td>Cháu</td><td>Mẹ của bố</td></tr>
+              <tr><td class="relation">Cụ nội (ông cố)</td><td>Cụ / Ông cố</td><td>Chắt</td><td>Bố của ông nội</td></tr>
+              <tr><td class="relation">Kỵ (ông sơ)</td><td>Kỵ / Ông sơ</td><td>Chít</td><td>Bố của cụ — đời thứ 4 trên</td></tr>
+              <tr><td class="relation">Anh trai của bố</td><td><strong>BÁC</strong> (bác trai)</td><td>Cháu</td><td>⭐ Quan trọng! Lớn hơn bố</td></tr>
+              <tr><td class="relation">Vợ của bác trai</td><td>Bác gái</td><td>Cháu</td><td>—</td></tr>
+              <tr><td class="relation">Em trai của bố</td><td><strong>CHÚ</strong></td><td>Cháu</td><td>Nhỏ hơn bố</td></tr>
+              <tr><td class="relation">Vợ của chú</td><td><strong>THÍM</strong></td><td>Cháu</td><td>—</td></tr>
+              <tr><td class="relation">Chị gái của bố</td><td><strong>BÁC</strong> (bác gái)</td><td>Cháu</td><td>Chị gái của bố</td></tr>
+              <tr><td class="relation">Em gái của bố</td><td><strong>CÔ</strong></td><td>Cháu</td><td>Em gái của bố</td></tr>
+              <tr><td class="relation">Chồng của cô</td><td>Dượng / Chú dượng</td><td>Cháu</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-ben-ngoai" class="tab-panel">
+        <div class="call-table-wrap">
+          <table class="call-table">
+            <thead><tr><th>Người đó là</th><th>Bạn gọi họ</th><th>Họ gọi bạn</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              <tr><td class="relation">Mẹ (má)</td><td>Mẹ / Má / Mạ</td><td>Con</td><td>Tuỳ vùng miền</td></tr>
+              <tr><td class="relation">Ông ngoại</td><td>Ông (Ông ngoại)</td><td>Cháu</td><td>Bố của mẹ</td></tr>
+              <tr><td class="relation">Bà ngoại</td><td>Bà (Bà ngoại)</td><td>Cháu</td><td>Mẹ của mẹ</td></tr>
+              <tr><td class="relation">Anh trai của mẹ</td><td><strong>CẬU</strong></td><td>Cháu</td><td>⭐ Bên ngoại: anh mẹ là cậu</td></tr>
+              <tr><td class="relation">Vợ của cậu</td><td>Mợ</td><td>Cháu</td><td>—</td></tr>
+              <tr><td class="relation">Em trai của mẹ</td><td><strong>CẬU</strong> (cậu út…)</td><td>Cháu</td><td>Cũng gọi là cậu, phân biệt bằng thứ</td></tr>
+              <tr><td class="relation">Chị gái của mẹ</td><td><strong>DÌ</strong> (dì Hai, dì Ba…)</td><td>Cháu</td><td>⭐ Chị em gái của mẹ đều là Dì</td></tr>
+              <tr><td class="relation">Em gái của mẹ</td><td><strong>DÌ</strong></td><td>Cháu</td><td>—</td></tr>
+              <tr><td class="relation">Chồng của dì</td><td>Dượng / Chú</td><td>Cháu</td><td>Tuỳ vùng</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-ngang-hang" class="tab-panel">
+        <div class="call-table-wrap">
+          <table class="call-table">
+            <thead><tr><th>Người đó là</th><th>Bạn gọi họ</th><th>Họ gọi bạn</th><th>Loại họ hàng</th></tr></thead>
+            <tbody>
+              <tr><td class="relation">Anh/chị/em ruột</td><td>Anh / Chị / Em</td><td>Em / Anh / Chị</td><td>Ruột thịt</td></tr>
+              <tr><td class="relation">Con của Bác/Chú (nội)</td><td>Anh/Chị/Em họ</td><td>Em/Anh/Chị họ</td><td>Họ con chú bác</td></tr>
+              <tr><td class="relation">Con của Cô (nội)</td><td>Anh/Chị/Em họ</td><td>Em/Anh/Chị họ</td><td>Họ con cô cậu</td></tr>
+              <tr><td class="relation">Con của Cậu (ngoại)</td><td>Anh/Chị/Em họ</td><td>Em/Anh/Chị họ</td><td>Họ con cô cậu</td></tr>
+              <tr><td class="relation">Con của Dì (ngoại)</td><td>Anh/Chị/Em họ</td><td>Em/Anh/Chị họ</td><td>Họ con dì</td></tr>
+              <tr><td class="relation">Con Bác (lớn hơn bố)</td><td><strong>Anh/Chị</strong> (lớn hơn)</td><td>Em</td><td>Theo tuổi tác</td></tr>
+              <tr><td class="relation">Con Chú (nhỏ hơn bố)</td><td>Có thể là Anh hoặc Em</td><td>Tuỳ tuổi</td><td>Theo tuổi thực tế</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-vo-chong" class="tab-panel">
+        <div class="call-table-wrap">
+          <table class="call-table">
+            <thead><tr><th>Người đó là</th><th>Bạn gọi họ</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              <tr><td class="relation">Bố của vợ/chồng bạn</td><td>Bố vợ / Bố chồng (hoặc: Ông)</td><td>Gọi như bố đẻ sau khi cưới</td></tr>
+              <tr><td class="relation">Mẹ của vợ/chồng bạn</td><td>Mẹ vợ / Mẹ chồng</td><td>—</td></tr>
+              <tr><td class="relation">Vợ/chồng của anh bạn</td><td>Chị dâu / Anh rể</td><td>—</td></tr>
+              <tr><td class="relation">Vợ/chồng của em bạn</td><td>Em dâu / Em rể</td><td>—</td></tr>
+              <tr><td class="relation">Anh/em trai của vợ</td><td>Anh vợ / Em vợ (hoặc cậu)</td><td>Gọi là "anh vợ" hoặc tên thân mật</td></tr>
+              <tr><td class="relation">Chị/em gái của vợ</td><td>Chị vợ / Em vợ</td><td>—</td></tr>
+              <tr><td class="relation">Anh/em trai của chồng</td><td>Anh chồng / Chú (em chồng)</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHI TIẾT 5 ĐỜI -->
+    <section id="5-doi">
+      <div class="section-label">05 — Chi tiết 5 đời</div>
+      <h2>Chi Tiết Các Đời Trong Dòng Họ</h2>
+
+      <p>Dưới đây là mô tả chi tiết từng đời, tính từ bạn trở lên (trên) và xuống (dưới). Trong truyền thống Việt Nam, việc nhớ rõ 5 đời là tiêu chuẩn tối thiểu của một người con hiếu thảo.</p>
+
+      <div class="gen-grid reveal">
+        <div class="gen-card">
+          <div class="gen-card-header">
+            <div class="gen-num">1</div>
+            <div class="gen-name">Kỵ / Ông Sơ <span>Đời cao nhất thờ cúng</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Bạn gọi:</strong> Kỵ (hoặc Cụ Sơ, Ông Sơ)<br>
+            <strong>Họ gọi bạn:</strong> Chít / Con chít<br>
+            <strong>Thứ bậc:</strong> 4 đời trên bạn<br><br>
+            Trong hầu hết các từ đường Việt Nam, đây là đời tổ tiên xa nhất được thờ phụng trong bàn thờ chính. Vị trí cao nhất trong 5 đời truyền thống.
+          </div>
+        </div>
+
+        <div class="gen-card">
+          <div class="gen-card-header">
+            <div class="gen-num">2</div>
+            <div class="gen-name">Cụ / Ông Cố <span>Cụ Nội hoặc Cụ Ngoại</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Bạn gọi:</strong> Cụ / Ông Cố / Bà Cố<br>
+            <strong>Họ gọi bạn:</strong> Chắt<br>
+            <strong>Thứ bậc:</strong> 3 đời trên bạn<br><br>
+            Bố/mẹ của ông/bà bạn. Nhiều người Việt ngày nay còn có thể gặp gỡ Cụ của mình nếu gia đình sinh sớm. Quan hệ chắt-cụ rất thiêng liêng trong văn hoá Việt.
+          </div>
+        </div>
+
+        <div class="gen-card">
+          <div class="gen-card-header">
+            <div class="gen-num">3</div>
+            <div class="gen-name">Ông / Bà <span>Nội hoặc Ngoại</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Bạn gọi:</strong> Ông / Bà<br>
+            <strong>Họ gọi bạn:</strong> Cháu<br>
+            <strong>Thứ bậc:</strong> 2 đời trên bạn<br><br>
+            Bố/mẹ của bố hoặc mẹ bạn. Phân biệt <strong>Ông/Bà Nội</strong> (bên bố) và <strong>Ông/Bà Ngoại</strong> (bên mẹ). Đây là thế hệ thường gần gũi nhất với trẻ em trong gia đình Việt.
+          </div>
+        </div>
+
+        <div class="gen-card">
+          <div class="gen-card-header">
+            <div class="gen-num">4</div>
+            <div class="gen-name">Bố / Mẹ <span>Thế hệ sinh ra bạn</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Bạn gọi:</strong> Bố/Ba, Mẹ/Má<br>
+            <strong>Họ gọi bạn:</strong> Con<br>
+            <strong>Thứ bậc:</strong> 1 đời trên bạn<br><br>
+            Thế hệ trực tiếp sinh ra bạn. Anh em cùng thế hệ với bố gồm: <strong>Bác</strong> (anh/chị lớn hơn bố), <strong>Chú/Cô</strong> (em trai/gái nhỏ hơn bố).
+          </div>
+        </div>
+
+        <div class="gen-card">
+          <div class="gen-card-header" style="background:linear-gradient(135deg,var(--green-old),#6a9b6c)">
+            <div class="gen-num">5</div>
+            <div class="gen-name">Bạn & Thế Hệ Bạn <span>Đời hiện tại</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Bạn là:</strong> Con / Cháu / Em / Anh / Chị<br>
+            <strong>Bạn gọi đồng đời:</strong> Anh/Chị/Em họ<br>
+            <strong>Thứ bậc:</strong> Đời của bạn<br><br>
+            Bạn và các anh chị em họ (con của bác, chú, cô, cậu, dì). Đây là thế hệ hiện tại. Con của bạn sẽ là đời thứ 6.
+          </div>
+        </div>
+
+        <div class="gen-card">
+          <div class="gen-card-header" style="background:linear-gradient(135deg,#2c5f6e,#4a9bb0)">
+            <div class="gen-num">+</div>
+            <div class="gen-name">Con Cháu Bạn <span>Đời tiếp nối</span></div>
+          </div>
+          <div class="gen-card-body">
+            <strong>Con bạn gọi bạn:</strong> Bố/Mẹ<br>
+            <strong>Cháu gọi bạn:</strong> Ông/Bà<br>
+            <strong>Chắt gọi bạn:</strong> Cụ<br><br>
+            Vòng tuần hoàn của sự sống tiếp tục. Con bạn sẽ là đời thứ 6, cháu đời 7, chắt đời 8 — và cứ thế tiếp nối mãi trong dòng chảy của gia tộc.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SƠ ĐỒ CHUỖI TỔ TIÊN -->
+    <section id="noi-ngoai">
+      <div class="section-label">06 — Nội & Ngoại</div>
+      <h2>Phân Biệt Họ Nội & Họ Ngoại</h2>
+
+      <p>Một trong những điểm đặc sắc nhất của hệ thống dòng họ Việt Nam là sự phân biệt rõ ràng giữa <strong>họ nội</strong> (bên cha) và <strong>họ ngoại</strong> (bên mẹ), với cách gọi hoàn toàn khác nhau.</p>
+
+      <div class="ancestor-chain reveal">
+        <div class="ancestor-node">
+          <div class="ancestor-icon">👴</div>
+          <div class="ancestor-label">Ông Nội</div>
+          <div class="ancestor-sub">Bố của Bố</div>
+        </div>
+        <div class="ancestor-arrow">→</div>
+        <div class="ancestor-node">
+          <div class="ancestor-icon" style="background:linear-gradient(135deg,var(--rust),#c47328)">👨</div>
+          <div class="ancestor-label">Bố</div>
+          <div class="ancestor-sub">Con trai Ông Nội</div>
+        </div>
+        <div class="ancestor-arrow">→</div>
+        <div class="ancestor-node">
+          <div class="ancestor-icon" style="background:linear-gradient(135deg,var(--green-old),#5a8f5c)">🧒</div>
+          <div class="ancestor-label">BẠN</div>
+          <div class="ancestor-sub">Đời thứ 3</div>
+        </div>
+        <div class="ancestor-arrow">←</div>
+        <div class="ancestor-node">
+          <div class="ancestor-icon" style="background:linear-gradient(135deg,#8b4f8b,#b07ab0)">👩</div>
+          <div class="ancestor-label">Mẹ</div>
+          <div class="ancestor-sub">Con Ông Ngoại</div>
+        </div>
+        <div class="ancestor-arrow">←</div>
+        <div class="ancestor-node">
+          <div class="ancestor-icon" style="background:linear-gradient(135deg,#4a6a8b,#6a8fb0)">👴</div>
+          <div class="ancestor-label">Ông Ngoại</div>
+          <div class="ancestor-sub">Bố của Mẹ</div>
+        </div>
+      </div>
+
+      <div class="call-table-wrap reveal">
+        <table class="call-table">
+          <thead><tr><th>Mối quan hệ</th><th>Bên NỘI (Họ Cha)</th><th>Bên NGOẠI (Họ Mẹ)</th></tr></thead>
+          <tbody>
+            <tr><td>Ông/Bà</td><td>Ông Nội / Bà Nội</td><td>Ông Ngoại / Bà Ngoại</td></tr>
+            <tr><td>Anh trai của Cha/Mẹ</td><td><strong>Bác</strong> (bác trai)</td><td><strong>Cậu</strong></td></tr>
+            <tr><td>Em trai của Cha/Mẹ</td><td><strong>Chú</strong></td><td><strong>Cậu</strong></td></tr>
+            <tr><td>Chị/Em gái của Cha/Mẹ</td><td><strong>Bác/Cô</strong></td><td><strong>Dì</strong></td></tr>
+            <tr><td>Vợ của Bác/Cậu</td><td>Bác gái / Thím</td><td>Mợ</td></tr>
+            <tr><td>Chồng của Cô/Dì</td><td>Dượng / Chú dượng</td><td>Dượng</td></tr>
+            <tr><td>Con của Bác/Cô/Cậu/Dì</td><td colspan="2" style="text-align:center">Anh/Chị/Em Họ (chung cả hai bên)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box reveal">
+        <h4>💡 Mẹo nhớ nhanh: "Nội Bác Chú Cô — Ngoại Cậu Dì"</h4>
+        <p style="font-size:0.88rem;margin:0;color:#4a3520">
+          <strong>BÊN NỘI:</strong> Anh bố = <span class="chip">Bác</span> · Em trai bố = <span class="chip">Chú</span> · Em gái bố = <span class="chip">Cô</span> · Vợ chú = <span class="chip">Thím</span><br>
+          <strong>BÊN NGOẠI:</strong> Anh/Em trai mẹ = <span class="chip">Cậu</span> · Anh/Em gái mẹ = <span class="chip">Dì</span> · Vợ cậu = <span class="chip">Mợ</span><br><br>
+          <em>Câu thần chú:</em> "Bên nội = Bác Chú Cô Thím · Bên ngoại = Cậu Dì Mợ Dượng"
+        </p>
+      </div>
+    </section>
+
+    <!-- PHONG TỤC -->
+    <section id="phong-tuc">
+      <div class="section-label">07 — Văn hoá & Phong tục</div>
+      <h2>Phong Tục & Vai Trò Của Dòng Họ</h2>
+
+      <h3>🏛️ Từ Đường — Trái Tim Của Dòng Họ</h3>
+      <p>Mỗi dòng họ lớn tại Việt Nam đều có <strong>từ đường</strong> (nhà thờ họ) — nơi thờ phụng tổ tiên từ đời đầu tiên của họ đó. Từ đường thường được xây dựng theo kiến trúc cổ truyền, hướng Nam, có sân rộng để hội tụ con cháu. Đây là trung tâm văn hoá, tâm linh và hành chính của cả gia tộc.</p>
+
+      <h3>📖 Gia Phả — Lịch Sử Bằng Huyết Thống</h3>
+      <p class="reveal">Gia phả là quyển sách ghi chép toàn bộ các thế hệ của dòng họ theo thứ tự thời gian. Gia phả truyền thống ghi bằng chữ Nôm hoặc chữ Hán, ngày nay nhiều dòng họ đã số hoá gia phả. Nội dung gia phả bao gồm: tên húy, tên tự, ngày sinh-mất, hôn nhân, con cái, nghề nghiệp, công trạng của từng thành viên.</p>
+
+      <blockquote class="reveal">
+        <p>Gia phả không chỉ là danh sách tên tuổi — đó là cuốn sách sống về bản sắc, về những con người đã tạo dựng nên chúng ta. Mất đi gia phả là mất đi một phần ký ức dân tộc.</p>
+        <cite>— Nhận định của các nhà nghiên cứu văn hoá dân gian Việt Nam</cite>
+      </blockquote>
+
+      <h3>🕯️ Giỗ Tổ & Giỗ Họ</h3>
+      <p class="reveal">Hàng năm, vào ngày giỗ của tổ tiên (thường là ngày mất theo âm lịch), toàn bộ con cháu trong dòng họ tụ về từ đường để cúng giỗ. Đây là dịp:</p>
+      <ul style="padding-left:1.5rem; font-size:0.9rem; color:#3d2f1a; line-height:2.2" class="reveal">
+        <li>Báo cáo với tổ tiên về tình hình gia đình, thành tích của con cháu</li>
+        <li>Họp bàn các vấn đề của dòng họ (xây dựng từ đường, học bổng khuyến học...)</li>
+        <li>Gặp gỡ, thắt chặt tình thân giữa các nhánh họ xa nhau</li>
+        <li>Trao truyền lịch sử, truyền thống của dòng họ cho thế hệ trẻ</li>
+        <li>Tổng kết gia phả, cập nhật thành viên mới (sinh, tử, hôn nhân)</li>
+      </ul>
+
+      <h3>⚖️ Luật Tục & Kiêng Kỵ</h3>
+      <div class="info-box reveal">
+        <h4>📜 Một số quy tắc truyền thống của dòng họ Việt Nam</h4>
+        <ul style="padding-left:1.2rem; font-size:0.88rem; color:#4a3520; line-height:2">
+          <li><strong>Không kết hôn trong họ:</strong> Theo luật tục cổ truyền và Luật Hôn nhân Gia đình, người cùng họ nội đến đời thứ 3 (anh em họ hàng gần) không được kết hôn</li>
+          <li><strong>Trưởng tộc:</strong> Con trai trưởng của dòng trưởng có trách nhiệm giữ từ đường và chủ tế giỗ họ</li>
+          <li><strong>Đặt tên:</strong> Nhiều dòng họ có hệ thống tên theo đời (mỗi đời dùng một chữ lót riêng) để dễ xác định thứ bậc</li>
+          <li><strong>Tên húy:</strong> Tên thật của tổ tiên cao tuổi được kiêng đặt cho con cháu</li>
+          <li><strong>Phân chia tài sản:</strong> Đất đai từ đường thường là tài sản chung của cả họ, không được bán</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- HỌ LỚN -->
+    <section id="ho-lon">
+      <div class="section-label">08 — Tổng quan xã hội</div>
+      <h2>Các Họ Lớn Tại Việt Nam</h2>
+      <p>Việt Nam có khoảng 200 họ khác nhau, nhưng một số họ chiếm tỉ lệ rất lớn trong dân số. Đây là kết quả của lịch sử lâu dài với nhiều biến động chính trị và xã hội.</p>
+
+      <div class="call-table-wrap reveal">
+        <table class="call-table">
+          <thead><tr><th>#</th><th>Họ</th><th>Tỉ lệ (ước tính)</th><th>Nguồn gốc / Ghi chú</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td class="relation">Nguyễn</td><td>~38–40%</td><td>Họ phổ biến nhất VN, có từ thời nhà Nguyễn và nhiều lý do lịch sử khác</td></tr>
+            <tr><td>2</td><td class="relation">Trần</td><td>~11%</td><td>Gắn liền với nhà Trần (1225–1400), nhiều công thần, tướng lĩnh</td></tr>
+            <tr><td>3</td><td class="relation">Lê</td><td>~10%</td><td>Họ của nhà Lê (1428–1788), vương triều dài nhất lịch sử Việt Nam</td></tr>
+            <tr><td>4</td><td class="relation">Phạm</td><td>~7%</td><td>Họ cổ, có mặt từ thời Bắc thuộc</td></tr>
+            <tr><td>5</td><td class="relation">Huỳnh / Hoàng</td><td>~5%</td><td>Phổ biến ở miền Nam, là hai cách đọc của cùng một họ</td></tr>
+            <tr><td>6</td><td class="relation">Phan</td><td>~4.5%</td><td>Họ lâu đời, nhiều nhân vật lịch sử nổi tiếng</td></tr>
+            <tr><td>7</td><td class="relation">Vũ / Võ</td><td>~4%</td><td>Hai cách đọc của cùng một họ (Bắc – Nam)</td></tr>
+            <tr><td>8</td><td class="relation">Đặng</td><td>~2.5%</td><td>—</td></tr>
+            <tr><td>9</td><td class="relation">Bùi</td><td>~2%</td><td>—</td></tr>
+            <tr><td>10</td><td class="relation">Đỗ</td><td>~1.5%</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box reveal">
+        <h4>🤔 Tại sao có quá nhiều người họ Nguyễn?</h4>
+        <p style="font-size:0.88rem;margin:0;color:#4a3520">Có nhiều lý do lịch sử: Sau khi nhà Nguyễn lên ngôi (1802), nhiều người đổi sang họ Nguyễn để tỏ lòng trung thành. Ngoài ra, qua các thời kỳ biến loạn, nhiều người không có giấy tờ được đặt họ Nguyễn theo mặc định. Nguyễn cũng là họ của nhiều hoàng tộc, nên con cháu họ vương rất đông.</p>
+      </div>
+    </section>
+
+    <!-- GIA PHẢ SỐ HOÁ -->
+    <section id="gia-pha">
+      <div class="section-label">09 — Xu hướng hiện đại</div>
+      <h2>Gia Phả Trong Thời Đại Số</h2>
+
+      <p class="dropcap">Trong thế kỷ 21, văn hoá dòng họ của người Việt đang trải qua một cuộc chuyển đổi quan trọng. Các dòng họ lớn bắt đầu số hoá gia phả, xây dựng website riêng cho họ tộc, và tổ chức họp họ trực tuyến khi con cháu sống ở nhiều nơi trên thế giới.</p>
+
+      <p>Nhiều ứng dụng và phần mềm quản lý gia phả đã được phát triển dành riêng cho người Việt, giúp lưu trữ thông tin theo sơ đồ cây gia đình trực quan, kèm ảnh và tài liệu lịch sử. Việc kết nối DNA (xét nghiệm ADN) cũng đang được một số gia tộc áp dụng để tìm kiếm người thân thất lạc qua chiến tranh hoặc di cư.</p>
+
+      <blockquote>
+        <p>Dù công nghệ thay đổi, bản chất sâu xa của dòng họ vẫn không đổi: đó là sợi dây vô hình kết nối những con người cùng chung một dòng máu, cùng chung một nguồn cội.</p>
+        <cite>— Triết lý truyền thống Việt Nam</cite>
+      </blockquote>
+
+      <div class="info-box reveal">
+        <h4>📱 Xu hướng gia phả hiện đại tại Việt Nam</h4>
+        <ul style="padding-left:1.2rem; font-size:0.88rem; color:#4a3520; line-height:2.2">
+          <li>🌐 <strong>Website họ tộc:</strong> Nhiều dòng họ lớn xây dựng trang web riêng để lưu trữ gia phả trực tuyến</li>
+          <li>📱 <strong>Nhóm Zalo/Facebook họ tộc:</strong> Phổ biến rộng rãi để thông báo giỗ chạp, chia sẻ tin tức gia đình</li>
+          <li>🧬 <strong>Xét nghiệm ADN:</strong> Một số gia đình dùng để tìm lại người thân thất lạc sau chiến tranh</li>
+          <li>💻 <strong>Phần mềm gia phả:</strong> Các ứng dụng chuyên dụng giúp vẽ sơ đồ cây gia phả trực quan</li>
+          <li>🏆 <strong>Quỹ khuyến học:</strong> Nhiều dòng họ lập quỹ học bổng để hỗ trợ con em xuất sắc trong họ</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-title">Dòng Họ Việt Nam</div>
+  <p style="margin-top:0.5rem">Hệ thống gia tộc — Nền tảng văn hoá ngàn năm của dân tộc Việt</p>
+  <p style="margin-top:1rem;opacity:0.4;font-size:0.72rem">Nội dung mang tính tham khảo, tổng hợp từ văn hoá dân gian và tập tục truyền thống Việt Nam</p>
+</footer>
+
+<script>
+  // Progress bar
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    document.getElementById('progress-bar').style.width = (scrolled / total * 100) + '%';
+  });
+
+  // Tooltip
+  const tooltip = document.getElementById('tooltip');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      tooltip.innerHTML = e.currentTarget.dataset.tip;
+      tooltip.classList.add('show');
+    });
+    el.addEventListener('mousemove', e => {
+      tooltip.style.left = (e.clientX + 14) + 'px';
+      tooltip.style.top = (e.clientY - 10) + 'px';
+    });
+    el.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+  });
+
+  // Tabs
+  function switchTab(id) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Tree node animation
+  const treeObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const nodes = document.querySelectorAll('.tree-node');
+        nodes.forEach((n, i) => {
+          setTimeout(() => n.classList.add('visible'), i * 100);
+        });
+        treeObs.disconnect();
+      }
+    });
+  }, { threshold: 0.1 });
+  const treeEl = document.getElementById('treeContainer');
+  if (treeEl) treeObs.observe(treeEl);
+
+  // TOC active state
+  const sections = document.querySelectorAll('section[id]');
+  const tocLinks = document.querySelectorAll('.toc a');
+  const tocObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        tocLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.toc a[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => tocObs.observe(s));
+</script>
+
+</body>
+</html>
